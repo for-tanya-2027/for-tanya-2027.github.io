@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Новогодний квест для Тани</title>
+<meta name="claude:search" content="Небольшой новогодний квест: зимнее ночное небо, ёлка, звезда и подарок, которые нужно нажимать по очереди.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Marck+Script&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0d1433;
+    --deep: #1d2a5c;
+    --snow: #eef2ff;
+    --gold: #f6d58e;
+    --amber: #e3a857;
+    --berry: #e2506a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    overflow-x: hidden;
+    background: linear-gradient(180deg, #070b1f 0%, var(--night) 45%, var(--deep) 100%);
+    font: 500 1.25rem/1.6 'Cormorant Garamond', Georgia, serif;
+    color: var(--snow);
+    text-align: center;
+    user-select: none;
+  }
+
+  /* Небо, луна и сугробы */
+  #sky { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+
+  .moon {
+    position: fixed;
+    top: 7vh; right: 9vw;
+    width: 70px; height: 70px;
+    border-radius: 50%;
+    box-shadow: inset -18px 8px 0 0 #fbeec4;
+    filter: drop-shadow(0 0 18px rgba(251, 238, 196, .6));
+    transform: rotate(-20deg);
+  }
+
+  .pine { position: fixed; pointer-events: none; }
+  @media (max-width: 800px) { .pine { display: none; } }
+  .spot { cursor: pointer; }
+  .spot:focus:not(:focus-visible) { outline: none; }
+  .spot circle { fill: rgba(255,240,194,.25); stroke: #fff0c2; stroke-width: 1.5; animation: blink .8s ease-in-out infinite alternate; }
+  .spot text { font-size: 25px; text-anchor: middle; dominant-baseline: central; opacity: 0; }
+  .spot.done circle { fill: var(--c); fill-opacity: .35; stroke: none; animation: none; filter: drop-shadow(0 0 8px var(--c)); }
+  .spot.done text { opacity: 1; transform-box: fill-box; transform-origin: top center; animation: swing 1.4s ease-out; }
+  .spot .gun { opacity: 0; }
+  .spot.done .gun { opacity: 1; }
+  .spot.done .gun > g { animation: swing 1.4s ease-out; }
+  @keyframes swing { 0% { transform: translateY(-18px) scale(.3); } 30% { transform: rotate(22deg); } 55% { transform: rotate(-14deg); } 75% { transform: rotate(7deg); } }
+  #topStar { fill: #3a4a6b; transition: fill .8s, filter .8s; }
+  #topStar.on { fill: var(--gold); filter: drop-shadow(0 0 12px var(--gold)); }
+  .orbit { position: relative; width: min(300px, 80vw); aspect-ratio: 1; margin: 18px auto; }
+  .ring { position: absolute; inset: 0; border: 1px dashed rgba(246,213,142,.45); border-radius: 50%; animation: spin 18s linear infinite; }
+  .planet { position: absolute; inset: 0; display: grid; place-content: center; font-size: 6rem; line-height: 1; }
+  .planet i { position: absolute; left: 56%; top: 34%; font-size: 2rem; font-style: normal; }
+  .orb { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; padding: 6px; border: 0; background: none; cursor: pointer; animation: spin 18s linear infinite reverse; }
+  .orb svg { width: 100%; fill: var(--gold); filter: drop-shadow(0 0 8px var(--gold)); }
+  .orb.caught { visibility: hidden; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #screen7 .card { border-radius: 40px; padding: 30px 22px; font-size: 1.15rem; }
+  .cat { transition: transform .5s cubic-bezier(.3, 1.8, .5, 1); }
+  .gift-btn.open .cat { transform: translateY(-24px); }
+  .tail { transform-box: fill-box; transform-origin: left bottom; animation: wag 1.4s ease-in-out infinite alternate; }
+  @keyframes wag { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
+  .eyes { transform-box: fill-box; transform-origin: center; animation: wink 3.5s infinite; }
+  @keyframes wink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+  [hidden] { display: none !important; }
+  .reply { color: var(--gold); }
+  #loot { min-height: 0; margin-top: 12px; font-size: 1.4rem; }
+  #loot:empty { margin: 0; }
+  .hills { position: fixed; bottom: 0; left: 0; width: 100%; height: 20vh; }
+
+  /* Экраны */
+  .scene { position: relative; z-index: 3; width: min(100%, 560px); padding: 32px 20px; }
+  .screen { display: none; }
+  .screen.active { display: block; animation: appear .9s cubic-bezier(.2, .7, .2, 1); }
+  @keyframes appear { from { opacity: 0; transform: translateY(16px) scale(.98); filter: blur(6px); } }
+
+  h1 {
+    font: 400 clamp(2.4rem, 10vw, 3.6rem)/1.15 'Marck Script', cursive;
+    color: var(--gold);
+    text-shadow: 0 0 24px rgba(246, 213, 142, .45);
+    margin-bottom: 18px;
+  }
+
+  .hint { font-size: 1.4rem; font-style: italic; }
+
+  /* Кнопки */
+  .btn {
+    margin-top: 28px;
+    padding: 13px 40px;
+    border: 0;
+    border-radius: 50px;
+    background: linear-gradient(120deg, var(--amber), #fff0c2, var(--amber));
+    background-size: 200% 100%;
+    color: #2a1d05;
+    font: 600 1.3rem 'Cormorant Garamond', Georgia, serif;
+    cursor: pointer;
+    box-shadow: 0 8px 30px rgba(227, 168, 87, .4);
+    transition: background-position .6s, transform .25s, box-shadow .25s;
+  }
+  .btn:hover { background-position: 100% 0; transform: translateY(-3px); box-shadow: 0 12px 38px rgba(227, 168, 87, .65); }
+
+  /* Открытка */
+  .card {
+    padding: 38px 30px;
+    border-radius: 200px 200px 24px 24px;
+    padding-top: 80px;
+    background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04));
+    border: 1px solid rgba(246, 213, 142, .5);
+    outline: 1px solid rgba(246, 213, 142, .2);
+    outline-offset: 8px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, .4);
+  }
+  .card p { margin-top: 14px; }
+  .card .sign { margin-top: 28px; font: 400 1.9rem 'Marck Script', cursive; color: var(--gold); }
+
+  /* Кликабельные предметы */
+  .toy { display: block; margin: 0 auto 12px; border: 0; background: none; cursor: pointer; transition: transform .3s; }
+  .toy:hover { transform: scale(1.08); }
+
+  svg .clickable { cursor: pointer; outline: none; transform-box: fill-box; transform-origin: center; transition: transform .25s; }
+  svg .clickable:hover, svg .clickable:focus-visible { transform: scale(1.45); }
+  .glow { animation: glow 1.8s ease-in-out infinite; }
+  @keyframes glow { 50% { filter: drop-shadow(0 0 10px #fff); } }
+
+  .light { animation: blink 1.6s ease-in-out infinite alternate; }
+  .light:nth-child(2n) { animation-delay: .5s; }
+  .light:nth-child(3n) { animation-delay: 1s; }
+  @keyframes blink { from { opacity: .3; } }
+
+  .tree { width: min(300px, 80vw); margin-bottom: 12px; overflow: visible; }
+
+  .star-btn svg { width: 150px; overflow: visible; filter: drop-shadow(0 0 25px var(--gold)); animation: float 3s ease-in-out infinite; }
+  .gift-btn svg { width: min(290px, 85vw); overflow: visible; animation: float 3s ease-in-out infinite; }
+  @keyframes float { 50% { transform: translateY(-14px); } }
+
+  .card-out, .flap { transition: transform .8s cubic-bezier(.3, 1.6, .5, 1), opacity .4s; }
+  .gift-btn.open .card-out { transform: translateY(-20px); }
+  .gift-btn.open .flap { opacity: 0; transform: translateY(-10px); }
+  .gift-btn.open svg { animation: none; }
+
+  button:focus-visible { outline: 2px solid var(--gold); outline-offset: 5px; }
+
+  .again { background: none; border: 0; margin-top: 30px; color: var(--snow); font: italic 500 1.15rem 'Cormorant Garamond', serif; text-decoration: underline; cursor: pointer; }
+
+  a.btn { display: inline-block; text-decoration: none; }
+
+  .dots { display: flex; justify-content: center; gap: 12px; margin-top: 40px; color: var(--gold); }
+  .dots span { opacity: .25; transition: .4s; }
+  .dots span.on { opacity: 1; text-shadow: 0 0 10px var(--gold); }
+
+  .field { position: relative; height: 260px; margin: 12px 0; }
+  .flake { transition: left .35s, top .35s; position: absolute; width: 66px; height: 66px; border: 0; background: none; color: var(--snow); font-size: 2.8rem; cursor: pointer; text-shadow: 0 0 14px #9fc4ff; animation: float 3s ease-in-out infinite; }
+  .flake.caught { visibility: hidden; }
+  .flake.star { padding: 0; animation: twinkleStar 1.6s ease-in-out infinite; }
+  .star svg { width: 100%; height: 100%; overflow: visible; fill: var(--gold); stroke: #fff6d8; stroke-width: 5; stroke-linejoin: round; filter: drop-shadow(0 0 8px var(--gold)) drop-shadow(0 0 20px var(--amber)); }
+  @keyframes twinkleStar { 50% { transform: scale(1.18) rotate(12deg); } }
+  .wish { min-height: 3.4em; font: 400 1.7rem/1.4 'Marck Script', cursive; color: var(--gold); }
+
+  .aurora { position: fixed; inset: -20% -20% 40%; pointer-events: none; filter: blur(50px); opacity: .5;
+    background: radial-gradient(ellipse at 25% 50%, rgba(62,232,181,.55), transparent 55%), radial-gradient(ellipse at 70% 40%, rgba(150,110,255,.55), transparent 55%);
+    animation: aurora 12s ease-in-out infinite alternate; }
+  @keyframes aurora { to { transform: translateX(9%) skewX(-9deg) scaleY(1.2); } }
+  .garland { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-around; border-top: 2px solid #3a4570; pointer-events: none; z-index: 3; }
+  .garland i { width: 10px; height: 16px; border-radius: 50%; background: var(--c); box-shadow: 0 0 14px 3px var(--c); animation: blink 1.4s ease-in-out infinite alternate; }
+
+</style>
+</head>
+<body>
+
+<div class="aurora" aria-hidden="true"></div>
+<div class="garland" id="garland" aria-hidden="true"></div>
+<div class="moon"></div>
+<svg class="hills" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 90 Q250 0 520 100 T1000 70 V200 H0Z" fill="#8f9fd1" opacity=".35"/>
+  <path d="M0 150 Q300 80 620 150 T1000 130 V200 H0Z" fill="#dfe6ff" opacity=".6"/>
+</svg>
+<svg class="pine" style="left:2vw;height:34vh;bottom:5vh" viewBox="0 0 100 150" aria-hidden="true"><rect x="44" y="130" width="12" height="20" fill="#4a3526"/><path d="M50 5L80 55H65L90 95H72L97 135H3L28 95H10L35 55H20Z" fill="#14463f"/><path d="M50 5L66 32L56 28L50 36L43 28L34 32Z" fill="#eef2ff"/><circle cx="42" cy="70" r="4" fill="#f6d58e"/><circle cx="62" cy="103" r="4" fill="#e2506a"/><circle cx="33" cy="118" r="4" fill="#6aa9ff"/></svg>
+<svg class="pine" style="left:10vw;height:23vh;bottom:3vh" viewBox="0 0 100 150" aria-hidden="true"><rect x="44" y="130" width="12" height="20" fill="#4a3526"/><path d="M50 5L80 55H65L90 95H72L97 135H3L28 95H10L35 55H20Z" fill="#14463f"/><path d="M50 5L66 32L56 28L50 36L43 28L34 32Z" fill="#eef2ff"/><circle cx="42" cy="70" r="4" fill="#f6d58e"/><circle cx="62" cy="103" r="4" fill="#e2506a"/><circle cx="33" cy="118" r="4" fill="#6aa9ff"/></svg>
+<svg class="pine" style="left:18vw;height:15vh;bottom:7vh" viewBox="0 0 100 150" aria-hidden="true"><rect x="44" y="130" width="12" height="20" fill="#4a3526"/><path d="M50 5L80 55H65L90 95H72L97 135H3L28 95H10L35 55H20Z" fill="#14463f"/><path d="M50 5L66 32L56 28L50 36L43 28L34 32Z" fill="#eef2ff"/><circle cx="42" cy="70" r="4" fill="#f6d58e"/><circle cx="62" cy="103" r="4" fill="#e2506a"/><circle cx="33" cy="118" r="4" fill="#6aa9ff"/></svg>
+<svg class="pine" style="right:3vw;height:36vh;bottom:4vh" viewBox="0 0 100 150" aria-hidden="true"><rect x="44" y="130" width="12" height="20" fill="#4a3526"/><path d="M50 5L80 55H65L90 95H72L97 135H3L28 95H10L35 55H20Z" fill="#14463f"/><path d="M50 5L66 32L56 28L50 36L43 28L34 32Z" fill="#eef2ff"/><circle cx="42" cy="70" r="4" fill="#f6d58e"/><circle cx="62" cy="103" r="4" fill="#e2506a"/><circle cx="33" cy="118" r="4" fill="#6aa9ff"/></svg>
+<svg class="pine" style="right:12vw;height:21vh;bottom:6vh" viewBox="0 0 100 150" aria-hidden="true"><rect x="44" y="130" width="12" height="20" fill="#4a3526"/><path d="M50 5L80 55H65L90 95H72L97 135H3L28 95H10L35 55H20Z" fill="#14463f"/><path d="M50 5L66 32L56 28L50 36L43 28L34 32Z" fill="#eef2ff"/><circle cx="42" cy="70" r="4" fill="#f6d58e"/><circle cx="62" cy="103" r="4" fill="#e2506a"/><circle cx="33" cy="118" r="4" fill="#6aa9ff"/></svg>
+<svg class="pine" style="right:20vw;height:14vh;bottom:3vh" viewBox="0 0 100 150" aria-hidden="true"><rect x="44" y="130" width="12" height="20" fill="#4a3526"/><path d="M50 5L80 55H65L90 95H72L97 135H3L28 95H10L35 55H20Z" fill="#14463f"/><path d="M50 5L66 32L56 28L50 36L43 28L34 32Z" fill="#eef2ff"/><circle cx="42" cy="70" r="4" fill="#f6d58e"/><circle cx="62" cy="103" r="4" fill="#e2506a"/><circle cx="33" cy="118" r="4" fill="#6aa9ff"/></svg>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<main class="scene">
+
+  <section class="screen active" id="screen1">
+    <h1>Привет, Таня</h1>
+    <p class="hint">Перед Новым годом захотелось сделать для тебя небольшой сюрприз. Нажми на кнопку, чтобы пройти квест</p>
+    <button class="btn" onclick="showScreen(2)">Начать квест</button>
+  </section>
+
+  <section class="screen" id="screen2">
+    <svg class="tree" viewBox="0 0 260 320">
+      <rect x="115" y="280" width="30" height="35" rx="4" fill="#6b4328"/>
+      <g stroke-linejoin="round"><path d="M130 150 Q174.8 228.10000000000002 258 292 Q232.4 276 206.8 292 Q181.20000000000002 276 155.6 292 Q130.0 276 104.39999999999998 292 Q78.79999999999998 276 53.19999999999999 292 Q27.599999999999987 276 2.0 292 Q85.2 228.10000000000002 130 150Z" fill="#14594a"/><path d="M130 150 L165.84 198.28 Q147.92000000000002 188.34 130 203.96 Q112.08 188.34 94.16 198.28Z" fill="#eef2ff" opacity=".9"/><path d="M130 90 Q166.4 160.4 234 218 Q213.2 202 192.4 218 Q171.6 202 150.8 218 Q130.0 202 109.19999999999999 218 Q88.39999999999999 202 67.6 218 Q46.8 202 26.0 218 Q93.6 160.4 130 90Z" fill="#1b6e58"/><path d="M130 90 L159.12 133.52 Q144.56 124.56 130 138.64 Q115.44 124.56 100.88 133.52Z" fill="#eef2ff" opacity=".9"/><path d="M130 30 Q157.3 91.60000000000001 208 142 Q192.4 126 176.8 142 Q161.20000000000002 126 145.6 142 Q130.0 126 114.4 142 Q98.80000000000001 126 83.2 142 Q67.60000000000001 126 52.0 142 Q102.7 91.60000000000001 130 30Z" fill="#238267"/><path d="M130 30 L151.84 68.08000000000001 Q140.92000000000002 60.24 130 72.56 Q119.08 60.24 108.16 68.08000000000001Z" fill="#eef2ff" opacity=".9"/></g>
+      <g fill="none" stroke="#f6d58e" stroke-width="1.5" opacity=".7">
+        <path d="M70 118 Q130 155 188 112"/>
+        <path d="M48 195 Q130 250 214 188"/>
+      </g>
+      <g fill="#fff0c2">
+        <circle class="light" cx="88" cy="131" r="3"/><circle class="light" cx="128" cy="137" r="3"/><circle class="light" cx="168" cy="127" r="3"/>
+        <circle class="light" cx="72" cy="210" r="3"/><circle class="light" cx="115" cy="223" r="3"/><circle class="light" cx="160" cy="218" r="3"/><circle class="light" cx="197" cy="201" r="3"/>
+      </g>
+      <g class="spot" role="button" tabindex="0" aria-label="Повесить игрушку" style="--c:#e2506a"><circle cx="105" cy="145" r="15"/><text x="105" y="145">🔔</text></g>
+      <g class="spot" role="button" tabindex="0" aria-label="Повесить игрушку" style="--c:#6aa9ff"><circle cx="158" cy="172" r="15"/><text x="158" y="172">🍳</text></g>
+      <g class="spot" role="button" tabindex="0" aria-label="Повесить игрушку" style="--c:#eef2ff"><circle cx="128" cy="100" r="15"/><text x="128" y="100">🐱</text></g>
+      <g class="spot" role="button" tabindex="0" aria-label="Повесить игрушку" style="--c:#b988f0"><circle cx="80" cy="250" r="15"/><text x="80" y="250">🐛</text></g>
+      <g class="spot" role="button" tabindex="0" aria-label="Повесить игрушку" style="--c:#f2b84b"><circle cx="182" cy="248" r="15"/><g class="gun" transform="translate(178 248)"><g><g transform="rotate(16) scale(1.15)" fill="#23272f" stroke="#f6d58e" stroke-width=".7" stroke-linejoin="round"><path d="M-38 -4 H-33 V-6 H-31 V-4 H-18 V-2 H-38Z"/><path d="M-34 0 H-18 V2 H-34Z"/><path d="M-20 3 L-31 9 L-30 11 L-18 5Z"/><path d="M-19 -6 H2 V4 H-19Z"/><path d="M2 -5 L7 -7 H11 L13 -4 H16 V3 H2Z"/><path d="M2 3 H9 L7 14 H0Z"/><path d="M13 3 H18 L20 13 H16Z"/><path d="M16 -2 H29 V0 H16Z"/><path d="M29 -4 H36 L38 11 H34 L32 3 H29Z"/></g><path transform="rotate(16) scale(1.15)" d="M-16 -3 H-4 M-16 0 H-4" stroke="#f6d58e" stroke-width=".8" stroke-dasharray="2 2" fill="none"/></g></g></g>
+      <path id="topStar" d="M130 2 L137 21 L157 22 L141 34 L147 54 L130 43 L113 54 L119 34 L103 22 L123 21Z"/>
+    </svg>
+    <p class="hint" id="treeText" aria-live="polite">Наряди ёлку: повесь все пять игрушек, нажимая на огоньки 🎄</p>
+  </section>
+
+  <section class="screen" id="screen3">
+    <div class="card">
+      <h1>С Новым годом, Таня!</h1>
+      <p>Ты — одна из тех редких людей, с которыми можно быть настоящим.</p>
+      <p>Спасибо, что даже после долгих пауз с тобой всё так же легко разговаривать.</p>
+      <p>Желаю тебе в новом году побольше поводов смеяться и поменьше поводов тревожиться.</p>
+      <p>Пусть праздник будет тёплым: с вкусной едой, хорошим настроением и людьми, рядом с которыми тебе спокойно.</p>
+      <p>А дальше тебя ждут снежинки, хитрая звезда и ещё кое-что от меня ✨</p>
+    </div>
+    <button class="btn" onclick="showScreen(4); startCatch()">Дальше</button>
+  </section>
+
+<section class="screen" id="screen4">
+    <p class="hint">Поймай пять снежинок ❄</p>
+    <div class="field" id="field"></div>
+    <p class="wish" id="wish" aria-live="polite">В каждой что-то о тебе</p>
+    <button class="btn" id="catchNext" onclick="showScreen(5); startHunt()" hidden>Дальше</button>
+  </section>
+
+  <section class="screen" id="screen5">
+    <p class="hint">Вокруг планеты кружат звёзды. Поймай настоящую ⭐</p>
+    <div class="orbit"><span class="planet">🌍<i>🐛</i></span><div class="ring" id="hunt"></div></div>
+    <p class="wish" id="huntText" aria-live="polite">Настоящая только одна</p>
+    <button class="btn" id="huntNext" onclick="showScreen(6)" hidden>К поздравлению</button>
+  </section>
+
+  <section class="screen" id="screen6">
+    <button class="toy gift-btn" id="gift" aria-label="Открыть открытку" onclick="openGift()">
+      <svg viewBox="-10 -45 180 200">
+        <g class="cat">
+          <path class="tail" d="M128 128 C172 130 170 80 148 82" fill="none" stroke="#f4a85a" stroke-width="13" stroke-linecap="round"/>
+          <path d="M38 8 Q32 -30 44 -28 Q58 -22 68 -10Z M122 8 Q128 -30 116 -28 Q102 -22 92 -10Z" fill="#f4a85a"/>
+          <path d="M43 -2 Q40 -21 46 -20 L60 -9Z M117 -2 Q120 -21 114 -20 L100 -9Z" fill="#ffb3b8"/>
+          <ellipse cx="80" cy="22" rx="47" ry="39" fill="#f4a85a"/>
+          <path d="M70 -15 L73 -2 M80 -17 V-1 M90 -15 L87 -2" stroke="#d9822f" stroke-width="3.5" stroke-linecap="round"/>
+          <ellipse cx="80" cy="36" rx="24" ry="15" fill="#fff0d8"/>
+          <g class="eyes"><ellipse cx="62" cy="18" rx="8" ry="10" fill="#33210f"/><circle cx="65" cy="14" r="3.2" fill="#fff"/><circle cx="59" cy="23" r="1.6" fill="#fff"/><ellipse cx="98" cy="18" rx="8" ry="10" fill="#33210f"/><circle cx="101" cy="14" r="3.2" fill="#fff"/><circle cx="95" cy="23" r="1.6" fill="#fff"/></g>
+          <ellipse cx="50" cy="33" rx="7" ry="4.5" fill="#ff8f9c" opacity=".6"/><ellipse cx="110" cy="33" rx="7" ry="4.5" fill="#ff8f9c" opacity=".6"/>
+          <path d="M76 29 Q80 27 84 29 L80 34Z" fill="#e2506a"/>
+          <path d="M80 34 q-3 7 -9 3 M80 34 q3 7 9 3 M40 24 L18 20 M40 31 L19 34 M120 24 L142 20 M120 31 L141 34" fill="none" stroke="#7a4a20" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M94 -12 Q116 -48 142 -24 Q127 -25 124 -6Z" fill="#e2506a"/>
+          <path d="M91 -14 L126 -4" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+          <circle cx="143" cy="-23" r="7" fill="#fff"/>
+        </g>
+        <g class="card-out">
+          <rect x="34" y="62" width="92" height="70" rx="5" fill="#fffaf0"/>
+        </g>
+        <rect x="20" y="62" width="120" height="86" rx="8" fill="#f3d9a4"/>
+        <path d="M22 146 L80 100 L138 146" fill="none" stroke="#d9a95c" stroke-width="3"/>
+        <g class="flap"><path d="M22 64 L80 112 L138 64Z" fill="#ffe8bd" stroke="#d9a95c" stroke-width="3" stroke-linejoin="round"/><circle cx="80" cy="108" r="11" fill="#e2506a"/></g>
+        <g><g><ellipse cx="42" cy="56" rx="15" ry="12" fill="#ffd9a8" stroke="#e8964a" stroke-width="2"/><path d="M37 62V68 M47 62V68" stroke="#e8964a" stroke-width="2" stroke-linecap="round"/></g><g><ellipse cx="118" cy="56" rx="15" ry="12" fill="#ffd9a8" stroke="#e8964a" stroke-width="2"/><path d="M113 62V68 M123 62V68" stroke="#e8964a" stroke-width="2" stroke-linecap="round"/></g></g>
+      </svg>
+    </button>
+    <p class="hint">А теперь открой своё поздравление 🎁</p>
+  </section>
+
+  <section class="screen" id="screen7">
+    <div class="card">
+      <h1>Пусть этот год...</h1>
+      <p>...будет к тебе добрее: побольше спокойных дней, хороших новостей и приятных мелочей.</p>
+      <p>Пусть задуманное понемногу получается, а рядом будут люди, с которыми можно быть собой и которым можно выговориться.</p>
+      <p>И спасибо тебе за наши разговоры. Забавно, что мы заходим в PUBG уже скорее не играть, а просто постоять в лобби и поболтать. Начинаем с одной темы, незаметно переходим к собакам, или к каким-нибудь червякам на планете, или ещё к чему-нибудь — и вот уже прошло несколько часов.</p>
+      <p>Мне правда нравится, как легко у нас получается общаться. Я рад, что когда-то мы случайно познакомились.</p>
+      <p>Мы общаемся уже четыре года, а на Новый год я тебе ещё ничего не дарил. Решил исправиться ✨</p>
+      <p>И помни: ты классный человек, и я рад, что мы дружим, пусть и на расстоянии.</p>
+      <p class="sign">— Призрак.</p>
+    </div>
+    <p style="margin-top:22px;font-style:italic;opacity:.85">P.S. А «ток» от Zhanulka всё равно включи 🎶</p>
+    <button class="btn" onclick="dropLoot()">Залутать аирдроп 🪂</button>
+    <p class="wish" id="loot" aria-live="polite"></p>
+    <p style="margin-top:22px">Если захочется, <a class="reply" href="https://t.me/MCKEY2" target="_blank" rel="noopener">напиши Призраку</a> 👻</p>
+    <button class="again" onclick="restart()">Пройти ещё раз</button>
+  </section>
+
+  <div class="dots" id="dots" aria-hidden="true"><span class="on">✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span></div>
+</main>
+
+<script>
+  const canvas = document.getElementById('sky');
+  const ctx = canvas.getContext('2d');
+  const calm = false; // анимации идут всегда
+  const rand = (a, b) => a + Math.random() * (b - a);
+  let w, h, sparks = [];
+
+  function resize() {
+    w = canvas.width = innerWidth;
+    h = canvas.height = innerHeight;
+    if (calm) draw(0);
+  }
+
+  // Координаты звёзд и снежинок заданы долями экрана
+  const stars = Array.from({ length: 110 }, () => ({ x: Math.random(), y: Math.random() * .7, r: rand(.4, 1.4), p: rand(0, 6) }));
+  const flakes = Array.from({ length: 150 }, () => ({ x: Math.random(), y: Math.random(), r: rand(1, 3.5), p: rand(0, 6) }));
+
+  function dot(x, y, r, color, alpha) {
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function draw(t) {
+    ctx.clearRect(0, 0, w, h);
+    stars.forEach(s => dot(s.x * w, s.y * h, s.r, '#fff', .55 + .45 * Math.sin(t / 600 + s.p)));
+    flakes.forEach(f => {
+      if (!calm) f.y = (f.y + f.r * .00035) % 1;
+      const x = f.x * w + Math.sin(t / 1500 + f.p) * 18, y = f.y * h;
+      if (f.r < 2.9) return dot(x, y, f.r, '#fff', .75);
+      // крупные снежинки рисуем с лучами
+      ctx.globalAlpha = .85;
+      ctx.strokeStyle = '#fff';
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3 + t / 2000 + f.p;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(a) * f.r * 2.5, y + Math.sin(a) * f.r * 2.5);
+      }
+      ctx.stroke();
+    });
+    // падающая звезда раз в несколько секунд
+    const k = (t % 6000) / 900;
+    if (k < 1 && !calm) {
+      const seed = Math.floor(t / 6000) * .618 % 1;
+      for (let i = 0; i < 18; i++) dot(w * (.1 + seed * .6) + k * 320 - i * 6, h * .08 + k * 160 - i * 3, 2 - i * .1, '#fff0c2', (1 - k) * (1 - i / 18));
+    }
+    sparks = sparks.filter(s => s.life > 0);
+    sparks.forEach(s => {
+      s.x += s.vx; s.y += s.vy; s.vy += .06; s.life -= .012;
+      dot(s.x, s.y, 3, s.color, Math.max(s.life, 0));
+    });
+    if (!calm) requestAnimationFrame(draw);
+  }
+
+  // Золотой салют
+  function burst(x, y) {
+    if (calm) return;
+    const colors = ['#f6d58e', '#fff0c2', '#e2506a', '#6aa9ff'];
+    for (let i = 0; i < 90; i++) {
+      const a = rand(0, Math.PI * 2), v = rand(1, 7);
+      sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, life: 1, color: colors[i % 4] });
+    }
+  }
+
+  function showScreen(n) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen' + n));
+    [...document.getElementById('dots').children].forEach((d, i) => d.classList.toggle('on', i < n));
+    scrollTo(0, 0);
+  }
+
+  document.querySelectorAll('[data-next]').forEach(el => {
+    const go = () => showScreen(el.dataset.next);
+    el.addEventListener('click', go);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go(); });
+  });
+
+  const wishes = [
+  'С тобой легко быть собой',
+  'С тобой можно болтать часами и не заметить',
+  'Даже через экран с тобой тепло',
+  'После любой паузы мы говорим так, как будто ее и не было',
+  'Круто, что мы подружились'
+  ];
+  const spots = [[8, 10], [62, 4], [38, 38], [12, 66], [70, 62]];
+
+  function startCatch() {
+    const field = document.getElementById('field');
+    const wish = document.getElementById('wish');
+    const next = document.getElementById('catchNext');
+    let count = 0, escapes = 0;
+    field.innerHTML = '';
+    next.hidden = true;
+    wish.textContent = 'В каждой что-то о тебе';
+    spots.forEach(([x, y], i) => {
+      const flake = document.createElement('button');
+      flake.className = 'flake';
+      flake.textContent = '❄';
+      flake.setAttribute('aria-label', 'Снежинка');
+      flake.style.cssText = `left:${x}%;top:${y}%;animation-delay:-${i * .6}s`;
+      flake.onclick = () => {
+        // последняя снежинка сначала трижды убегает
+        if (count === wishes.length - 1 && escapes < 3) {
+          wish.textContent = ['Ой, убежала!', 'Почти поймала!', 'Ладно, сдаюсь…'][escapes];
+          flake.style.left = [70, 5, 40][escapes] + '%';
+          flake.style.top = [8, 60, 30][escapes] + '%';
+          escapes++;
+          return;
+        }
+        flake.classList.add('caught');
+        wish.textContent = wishes[count++];
+        if (count === wishes.length) next.hidden = false;
+      };
+      field.appendChild(flake);
+    });
+  }
+
+  const spotsOnTree = document.querySelectorAll('.spot');
+  const treeHint = document.getElementById('treeText').textContent;
+  let treeDone = false;
+  function hang(spot) {
+    spot.classList.add('done');
+    if (treeDone || document.querySelectorAll('.spot.done').length < spotsOnTree.length) return;
+    treeDone = true;
+    document.getElementById('topStar').classList.add('on');
+    document.getElementById('treeText').textContent = 'Какая красивая ёлка получилась! Вот теперь совсем по-новогоднему 🎄 Хотелось добавить тебе немного праздничного настроения.';
+    burst(innerWidth / 2, innerHeight / 3);
+    setTimeout(() => showScreen(3), 6000);
+  }
+  spotsOnTree.forEach(spot => {
+    spot.onclick = () => hang(spot);
+    spot.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') hang(spot); };
+  });
+
+  function startHunt() {
+    const field = document.getElementById('hunt');
+    const text = document.getElementById('huntText');
+    const next = document.getElementById('huntNext');
+    const jokes = [
+      'Ой, мимо! Я просто космический камень, лечу мимо Земли, не трогай меня 🪨',
+      'Не та! Я звезда из теплицы червяков на чернозёмной планете 🌍🐛',
+      'Холодно! Поищи чуть левее (или правее, я в космосе не ориентируюсь) ✨',
+      'Я вообще спутник, раздаю интернет для каток в PUBG 🛰️'
+    ];
+    const real = Math.floor(Math.random() * 5);
+    let joke = 0;
+    field.innerHTML = '';
+    next.hidden = true;
+    text.textContent = 'Настоящая только одна';
+    [0, 1, 2, 3, 4].forEach(i => {
+      const star = document.createElement('button');
+      star.className = 'orb';
+      star.innerHTML = '<svg viewBox="0 0 100 100"><path d="M50 3 L63 36 L98 38 L71 60 L80 95 L50 76 L20 95 L29 60 L2 38 L37 36Z"/></svg>';
+      star.setAttribute('aria-label', 'Звезда');
+      const angle = (i * 72 - 90) * Math.PI / 180;
+      star.style.cssText = `left:${50 + 42 * Math.cos(angle)}%;top:${50 + 42 * Math.sin(angle)}%`;
+      star.onclick = () => {
+        if (!next.hidden) return;
+        if (i !== real) {
+          text.textContent = jokes[joke++];
+          star.classList.add('caught');
+          return;
+        }
+        text.textContent = 'Нашлась! Загадай желание — и открывай поздравление ✨';
+        field.querySelectorAll('.orb').forEach(other => { if (other !== star) other.classList.add('caught'); });
+        burst(innerWidth / 2, innerHeight / 3);
+        next.hidden = false;
+      };
+      field.appendChild(star);
+    });
+  }
+
+  // Впиши свой ник в Telegram без @, и появится кнопка ответа
+  const TELEGRAM = '';
+  if (TELEGRAM) {
+    const reply = document.getElementById('reply');
+    reply.href = 'https://t.me/' + TELEGRAM;
+    reply.hidden = false;
+  }
+
+  const loot = [
+    '🔫 Выпала МК Вышка (Кобра) — на удачу в 2027-м, чтобы все проблемы отлетали с одной очереди, а в жизни всегда был стабильный фулл-шестой сет и ноль крыс на выходе',
+    '🍳 Сковородка удачи: +100 к защите от плохих новостей',
+    '🩹 Аптечка для нервов: восстанавливает спокойствие',
+    '💡 Бесконечные патроны для хороших идей',
+    '🎒 Рюкзак 3 уровня: вмещает все приятные мелочи',
+    '🥤 Энергетик: +100 к настроению на весь январь'
+  ];
+  let lootStep = 0;
+  function dropLoot() {
+    document.getElementById('loot').textContent = loot[lootStep++ % loot.length];
+    burst(w / 2, h / 2);
+  }
+
+  const gift = document.getElementById('gift');
+  function openGift() {
+    if (gift.classList.contains('open')) return;
+    gift.classList.add('open');
+    burst(w / 2, h / 2);
+    setTimeout(() => burst(w / 4, h / 3), 600);
+    setTimeout(() => burst(w * .75, h / 3), 1100);
+    setTimeout(() => { showScreen(7); burst(w / 2, h / 3); }, 2400);
+  }
+
+  function restart() {
+    gift.classList.remove('open');
+    document.getElementById('loot').textContent = '';
+    spotsOnTree.forEach(spot => spot.classList.remove('done'));
+    document.getElementById('topStar').classList.remove('on');
+    document.getElementById('treeText').textContent = treeHint;
+    treeDone = false;
+    showScreen(1);
+  }
+
+  // Искорки там, где коснулись экрана
+  addEventListener('pointerdown', e => {
+    if (calm) return;
+    for (let i = 0; i < 12; i++) sparks.push({ x: e.clientX, y: e.clientY, vx: rand(-2, 2), vy: rand(-3, 1), life: .7, color: '#f6d58e' });
+  });
+
+  const lamps = ['#f6d58e', '#e2506a', '#6aa9ff', '#5fe0b0'];
+  for (let i = 0; i < 16; i++) {
+    const lamp = document.createElement('i');
+    lamp.style.cssText = `--c:${lamps[i % 4]};animation-delay:-${i * .35}s`;
+    document.getElementById('garland').appendChild(lamp);
+  }
+
+  addEventListener('resize', resize);
+  resize();
+  if (!calm) requestAnimationFrame(draw);
+</script>
+
+</body>
+</html>
